@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>فال حافظ | تقدیم به فرهاد</title>
+  <title>فال حافظ | تقدیم به فرهاد، برادر عزیزم</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -57,11 +57,15 @@
       color: var(--hint);
     }
 
-    .dedication {
-      margin: 8px 0 0 !important;
-      font-size: 0.85rem !important;
-      color: #e5be6b !important;
-      font-weight: 600;
+    .dedication-banner {
+      background: var(--gold-soft);
+      border: 1px solid rgba(229, 190, 107, 0.45);
+      color: #f3d58d;
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 0.94rem;
+      font-weight: 700;
     }
 
     .badge {
@@ -199,9 +203,12 @@
     <div>
       <h1>فال حافظ</h1>
       <p id="userGreeting">نیت کنید و فال خود را بگیرید</p>
-      <p class="dedication">تقدیم به فرهاد، برادر عزیزم</p>
     </div>
     <div class="badge">گنجور</div>
+  </div>
+
+  <div class="dedication-banner" id="dedicationBanner">
+    تقدیم به فرهاد، برادر عزیزم 🤍
   </div>
 
   <div class="intent-box">
@@ -243,6 +250,8 @@
         document.getElementById("userGreeting").textContent = `${firstName} عزیز، نیت کنید و فال بگیرید`;
       }
     }
+
+    document.getElementById("dedicationBanner").textContent = `${DEDICATION_TEXT} 🤍`;
 
     const drawBtn = document.getElementById("drawBtn");
     const prevBtn = document.getElementById("prevBtn");
