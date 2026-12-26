@@ -39,8 +39,61 @@
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    tg?.ready(); tg?.expand();
+    const tg = window.Telegram && window.Telegram.WebApp;
+    try { tg && tg.ready(); tg && tg.expand(); } catch (e) {}
 
     const DATA = [
-      { id: 1, title: "غزل شماره ۱ (نمونه)", poem: "الا یا ایها الساقی ادر کاسا و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها", meaning: "شروع مسیر تازه با ش
+      { id: 1, title: "غزل شماره ۱ (نمونه)", poem: "الا یا ایها الساقی ادر کاسا و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها", meaning: "شروع مسیر تازه با شوق همراه است؛ با صبر و برنامه‌ریزی موانع را جمع کنید." },
+      { id: 2, title: "غزل شماره ۲ (نمونه)", poem: "صلاح کار کجا و من خراب کجا\nببین تفاوت ره از کجاست تا به کجا", meaning: "پیش از تصمیم بزرگ، زاویه دیدتان را عوض کنید و عجله نکنید." }
+    ];
+
+    let current = null;
+    const qEl = document.getElementById("q");
+    const tEl = document.getElementById("t");
+    const pEl = document.getElementById("p");
+    const mEl = document.getElementById("m");
+    const copyBtn = document.getElementById("copy");
+
+    function render(item) {
+      current = item;
+      tEl.textContent = item.title;
+      pEl.textContent = item.poem;
+      mEl.textContent = "تعبیر: " + item.meaning;
+      mEl.hidden = false;
+      copyBtn.disabled = false;
+    }
+
+    document.getElementById("draw").addEventListener("click", function () {
+      const term = (qEl.value || "").trim();
+      const pool = term
+        ? DATA.filter(x => (x.title + x.poem + x.meaning).includes(term))
+        : DATA;
+      const list = pool.length ? pool : DATA;
+      render(list[Math.floor(Math.random() * list.length)]);
+      try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred("light"); } catch (e) {}
+    });
+
+    copyBtn.addEventListener("click", async function () {
+      if (!current) return;
+      const text = `${current.title}\n\n${current.poem}\n\nتعبیر: ${current.meaning}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        copyBtn.textContent = "کپی شد";
+        setTimeout(() => (copyBtn.textContent = "کپی متن"), 1200);
+      } catch (e) {
+        copyBtn.textContent = "خطای کپی";
+        setTimeout(() => (copyBtn.textContent = "کپی متن"), 1200);
+      }
+    });
+  </script>
+</body>
+</html>
