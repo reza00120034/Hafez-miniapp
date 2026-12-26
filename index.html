@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>فال حافظ | گنجور</title>
+  <title>فال حافظ | تقدیم به فرهاد</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -40,7 +40,7 @@
       border-radius: 18px;
       padding: 16px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
     }
@@ -55,6 +55,13 @@
       margin: 4px 0 0;
       font-size: 0.82rem;
       color: var(--hint);
+    }
+
+    .dedication {
+      margin: 8px 0 0 !important;
+      font-size: 0.85rem !important;
+      color: #e5be6b !important;
+      font-weight: 600;
     }
 
     .badge {
@@ -192,6 +199,7 @@
     <div>
       <h1>فال حافظ</h1>
       <p id="userGreeting">نیت کنید و فال خود را بگیرید</p>
+      <p class="dedication">تقدیم به فرهاد، برادر عزیزم</p>
     </div>
     <div class="badge">گنجور</div>
   </div>
@@ -224,6 +232,7 @@
   <script>
     const GANJOOR_HAFEZ_CAT_ID = 24;
     const GANJOOR_RANDOM_URL = `https://api.ganjoor.net/api/ganjoor/poem/random?catId=${GANJOOR_HAFEZ_CAT_ID}`;
+    const DEDICATION_TEXT = "تقدیم به فرهاد، برادر عزیزم";
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -320,7 +329,6 @@
           poem
         };
 
-        // اگر کاربر عقب رفته بود و فال جدید گرفت، تاریخچه جلویی را حذف می‌کنیم
         if (historyIndex < history.length - 1) {
           history.splice(historyIndex + 1);
         }
@@ -344,6 +352,7 @@
       const intent = document.getElementById("intentInput").value.trim();
 
       return [
+        `${DEDICATION_TEXT} 🤍`,
         `🔮 ${current.title}`,
         intent ? `نیت: ${intent}` : "",
         "",
@@ -370,6 +379,7 @@
       if (tg?.sendData) {
         tg.sendData(JSON.stringify({
           type: "ganjoor_hafez_fal",
+          dedication: DEDICATION_TEXT,
           id: current.id,
           title: current.title,
           intent: document.getElementById("intentInput").value.trim(),
