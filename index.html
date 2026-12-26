@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>فال حافظ | اپلت تلگرام</title>
+  <title>فال حافظ | گنجور</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -96,22 +96,27 @@
 
     .actions {
       display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
     }
 
     button {
       border: none;
       border-radius: 14px;
-      padding: 13px 16px;
+      padding: 13px 14px;
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.14s ease, opacity 0.2s ease;
     }
 
-    button:active {
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:active:not(:disabled) {
       transform: scale(0.98);
     }
 
@@ -126,6 +131,12 @@
       border: 1px solid var(--border);
     }
 
+    .status {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--hint);
+    }
+
     .card {
       background: var(--secondary-bg);
       border: 1px solid var(--border);
@@ -134,7 +145,7 @@
       display: none;
       flex-direction: column;
       gap: 16px;
-      animation: fadeIn 0.35s ease;
+      animation: fadeIn 0.3s ease;
     }
 
     .card.active {
@@ -150,6 +161,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 0.85rem;
       color: #e5be6b;
       border-bottom: 1px solid var(--border);
@@ -157,31 +169,10 @@
     }
 
     .poem {
-      line-height: 2.05;
-      font-size: 1.02rem;
+      line-height: 2.1;
+      font-size: 1.03rem;
       text-align: center;
       white-space: pre-line;
-    }
-
-    .interpretation {
-      background: rgba(0, 0, 0, 0.2);
-      border-right: 3px solid #e5be6b;
-      border-radius: 12px;
-      padding: 14px;
-      line-height: 1.8;
-      font-size: 0.92rem;
-    }
-
-    .interpretation strong {
-      display: block;
-      margin-bottom: 6px;
-      color: #e5be6b;
-    }
-
-    .status {
-      text-align: center;
-      font-size: 0.84rem;
-      color: var(--hint);
     }
 
     .footer-actions {
@@ -202,31 +193,28 @@
       <h1>فال حافظ</h1>
       <p id="userGreeting">نیت کنید و فال خود را بگیرید</p>
     </div>
-    <div class="badge" id="datasetCount">دیوان آماده</div>
+    <div class="badge">گنجور</div>
   </div>
 
   <div class="intent-box">
-    <label for="intentInput">نیت شما (اختیاری - فقط برای همراهی در اشتراک‌گذاری)</label>
+    <label for="intentInput">نیت شما (اختیاری)</label>
     <input id="intentInput" type="text" placeholder="مثلاً: آرامش، تصمیم جدید، سفر..." />
   </div>
 
   <div class="actions">
     <button class="btn-primary" id="drawBtn">نیت کردم؛ فال بگیر</button>
-    <button class="btn-secondary" id="byNumberBtn" title="انتخاب شماره غزل">شماره</button>
+    <button class="btn-secondary" id="prevBtn" disabled>قبلی</button>
+    <button class="btn-secondary" id="nextBtn" disabled>بعدی</button>
   </div>
 
-  <div class="status" id="statusText">در حال آماده‌سازی...</div>
+  <div class="status" id="statusText">آماده دریافت غزل از گنجور</div>
 
   <div class="card" id="resultCard">
     <div class="ghazal-meta">
-      <span id="ghazalTitle">غزل شماره ۱</span>
+      <span id="ghazalTitle">غزل حافظ</span>
       <span id="intentDisplay"></span>
     </div>
     <div class="poem" id="ghazalPoem"></div>
-    <div class="interpretation">
-      <strong>تعبیر فال</strong>
-      <span id="ghazalMeaning"></span>
-    </div>
     <div class="footer-actions">
       <button class="btn-secondary" id="copyBtn">کپی متن</button>
       <button class="btn-primary" id="shareBtn">ارسال به تلگرام</button>
@@ -234,6 +222,9 @@
   </div>
 
   <script>
+    const GANJOOR_HAFEZ_CAT_ID = 24;
+    const GANJOOR_RANDOM_URL = `https://api.ganjoor.net/api/ganjoor/poem/random?catId=${GANJOOR_HAFEZ_CAT_ID}`;
+
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
@@ -244,139 +235,167 @@
       }
     }
 
-    // دیتاست نمونه (در صورت وجود فایل hafez.json کنار index.html به‌صورت خودکار جایگزین می‌شود)
-    const FALLBACK_GHAZALS = [
-      {
-        id: 1,
-        title: "غزل شماره ۱",
-        poem: "الا یا ایها الساقی ادر کاسا و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها\nبه بوی نافه‌ای کاخر صبا زان طره بگشاید\nز تاب جعد مشکینش چه خون افتاد در دل‌ها",
-        meaning: "آغاز راه ممکن است با دشواری همراه باشد، اما با صبر و توکل گره‌ها باز می‌شود. از مشورت با افراد آگاه غافل نشوید."
-      },
-      {
-        id: 185,
-        title: "غزل شماره ۱۸۵",
-        poem: "یوسف گمگشته باز آید به کنعان غم مخور\nکلبه احزان شود روزی گلستان غم مخور\nای دل غمدیده حالت به شود بد مکن\nاین سر شوریده باز آید به سامان غم مخور",
-        meaning: "بشارت روشنی و بازگشت امید در راه است. دوران انتظار به پایان می‌رسد و خبر خوشی به شما خواهد رسید."
-      },
-      {
-        id: 486,
-        title: "غزل شماره ۴۸۶",
-        poem: "رسید مژده که ایام غم نخواهد ماند\nچنان نماند و چنین نیز هم نخواهد ماند\nمن ار چه در نظر یار خاکسار شدم\nرقیب نیز چنین محترم نخواهد ماند",
-        meaning: "هیچ شرایطی پایدار نیست؛ سختی‌ها رو به اتمام است و برای تصمیم‌گیری‌های مهم، آرامش خود را حفظ کنید."
-      }
-    ];
-
-    let ghazals = [...FALLBACK_GHAZALS];
-    let currentGhazal = null;
-
+    const drawBtn = document.getElementById("drawBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const shareBtn = document.getElementById("shareBtn");
     const statusEl = document.getElementById("statusText");
     const cardEl = document.getElementById("resultCard");
-    const badgeEl = document.getElementById("datasetCount");
 
-    // تلاش برای بارگذاری مجموعه کامل غزل‌ها از فایل JSON محلی (اختیاری)
-    async function loadFullDivan() {
-      try {
-        const res = await fetch("./hafez.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("No external JSON");
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          ghazals = data;
-          badgeEl.textContent = `${ghazals.length} غزل`;
-          statusEl.textContent = "دیوان کامل بارگذاری شد.";
-          return;
-        }
-      } catch (_) {
-        // استفاده از نمونه داخلی بدون خطا
+    const history = [];
+    let historyIndex = -1;
+    let isLoading = false;
+
+    function extractPoem(data) {
+      const plain = (data.plainText || "").trim();
+      if (plain) return plain;
+
+      if (Array.isArray(data.verses) && data.verses.length > 0) {
+        return data.verses
+          .map((v) => (typeof v === "string" ? v : v.text || ""))
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .join("\n");
       }
-      badgeEl.textContent = `${ghazals.length} غزل نمونه`;
-      statusEl.textContent = "آماده دریافت فال (برای دیوان کامل، hafez.json اضافه کنید).";
+
+      if (typeof data.htmlText === "string" && data.htmlText.trim()) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = data.htmlText;
+        return (tmp.textContent || "").trim();
+      }
+
+      return "";
     }
 
-    function renderGhazal(item) {
-      currentGhazal = item;
+    function updateNavButtons() {
+      prevBtn.disabled = historyIndex <= 0 || isLoading;
+      nextBtn.disabled = historyIndex >= history.length - 1 || isLoading;
+    }
+
+    function renderAtIndex(index) {
+      const item = history[index];
+      if (!item) return;
+
+      historyIndex = index;
       const intent = document.getElementById("intentInput").value.trim();
 
-      document.getElementById("ghazalTitle").textContent = item.title || `غزل شماره ${item.id}`;
+      document.getElementById("ghazalTitle").textContent = item.title;
       document.getElementById("intentDisplay").textContent = intent ? `نیت: ${intent}` : "";
       document.getElementById("ghazalPoem").textContent = item.poem;
-      document.getElementById("ghazalMeaning").textContent = item.meaning;
 
       cardEl.classList.remove("active");
       void cardEl.offsetWidth;
       cardEl.classList.add("active");
+
+      updateNavButtons();
 
       if (tg?.HapticFeedback) {
         tg.HapticFeedback.notificationOccurred("success");
       }
     }
 
-    function drawRandomGhazal() {
-      const idx = Math.floor(Math.random() * ghazals.length);
-      renderGhazal(ghazals[idx]);
-      statusEl.textContent = "فال شما آماده است.";
-    }
+    async function drawFromGanjoor() {
+      if (isLoading) return;
+      isLoading = true;
+      drawBtn.disabled = true;
+      updateNavButtons();
+      statusEl.textContent = "در حال دریافت غزل از گنجور...";
 
-    function drawByNumber() {
-      const input = prompt(`شماره غزل را وارد کنید (۱ تا ${ghazals.length}):`);
-      if (!input) return;
-      const num = parseInt(input, 10);
-      const found = ghazals.find((g) => Number(g.id) === num) || ghazals[num - 1];
-      if (!found) {
-        statusEl.textContent = "غزلی با این شماره یافت نشد.";
-        return;
+      try {
+        const res = await fetch(GANJOOR_RANDOM_URL, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const poem = extractPoem(data);
+        if (!poem) {
+          throw new Error("متن غزل در پاسخ خالی است");
+        }
+
+        const ghazal = {
+          id: data.id || "",
+          title: (data.title || "غزل حافظ").trim(),
+          poem
+        };
+
+        // اگر کاربر عقب رفته بود و فال جدید گرفت، تاریخچه جلویی را حذف می‌کنیم
+        if (historyIndex < history.length - 1) {
+          history.splice(historyIndex + 1);
+        }
+
+        history.push(ghazal);
+        renderAtIndex(history.length - 1);
+        statusEl.textContent = `غزل ${historyIndex + 1} از ${history.length} دریافت شد.`;
+      } catch (err) {
+        console.warn("خطا در دریافت از گنجور:", err);
+        statusEl.textContent = "اتصال به گنجور ناموفق بود. اینترنت یا دسترسی API را بررسی کنید.";
+      } finally {
+        isLoading = false;
+        drawBtn.disabled = false;
+        updateNavButtons();
       }
-      renderGhazal(found);
-      statusEl.textContent = `نمایش ${found.title}`;
     }
 
     function buildShareText() {
-      if (!currentGhazal) return "";
+      const current = history[historyIndex];
+      if (!current) return "";
       const intent = document.getElementById("intentInput").value.trim();
+
       return [
-        `🔮 ${currentGhazal.title}`,
+        `🔮 ${current.title}`,
         intent ? `نیت: ${intent}` : "",
         "",
-        currentGhazal.poem,
-        "",
-        `تعبیر: ${currentGhazal.meaning}`
+        current.poem
       ].filter(Boolean).join("\n");
     }
 
-    async function copyResult() {
+    async function copyPoem() {
       const text = buildShareText();
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
-        statusEl.textContent = "متن فال کپی شد.";
+        statusEl.textContent = "متن غزل کپی شد.";
       } catch (_) {
         statusEl.textContent = "امکان کپی خودکار وجود نداشت.";
       }
     }
 
-    function sendToTelegram() {
+    function shareToTelegram() {
+      const current = history[historyIndex];
       const text = buildShareText();
-      if (!text) return;
+      if (!current || !text) return;
 
       if (tg?.sendData) {
         tg.sendData(JSON.stringify({
-          type: "hafez_fal",
-          id: currentGhazal.id,
-          title: currentGhazal.title,
+          type: "ganjoor_hafez_fal",
+          id: current.id,
+          title: current.title,
           intent: document.getElementById("intentInput").value.trim(),
           text
         }));
       } else {
-        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${encodeURIComponent(text)}`;
-        window.open(shareUrl, "_blank");
+        const url = `https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${encodeURIComponent(text)}`;
+        window.open(url, "_blank");
       }
     }
 
-    document.getElementById("drawBtn").addEventListener("click", drawRandomGhazal);
-    document.getElementById("byNumberBtn").addEventListener("click", drawByNumber);
-    document.getElementById("copyBtn").addEventListener("click", copyResult);
-    document.getElementById("shareBtn").addEventListener("click", sendToTelegram);
-
-    loadFullDivan();
+    drawBtn.addEventListener("click", drawFromGanjoor);
+    prevBtn.addEventListener("click", () => {
+      if (historyIndex > 0) {
+        renderAtIndex(historyIndex - 1);
+        statusEl.textContent = `نمایش غزل ${historyIndex + 1} از ${history.length}`;
+      }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (historyIndex < history.length - 1) {
+        renderAtIndex(historyIndex + 1);
+        statusEl.textContent = `نمایش غزل ${historyIndex + 1} از ${history.length}`;
+      }
+    });
+    copyBtn.addEventListener("click", copyPoem);
+    shareBtn.addEventListener("click", shareToTelegram);
   </script>
 </body>
 </html>
